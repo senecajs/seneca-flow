@@ -1,4 +1,7 @@
 
+import { describe, test } from 'node:test'
+import assert from 'node:assert/strict'
+
 import Flow from '../src/flow'
 
 const Seneca = require('seneca')
@@ -18,13 +21,13 @@ describe('flow', () => {
   // The default options define no flows.
   test('defaults', async () => {
     const seneca = await makeSeneca()
-    expect(seneca.find_plugin('flow').options.flows).toEqual([])
+    assert.deepEqual(seneca.find_plugin('flow').options.flows, [])
 
     let flowDefList = await seneca.entity('sys/flowDef').list$()
-    expect(flowDefList).toEqual([])
+    assert.deepEqual(flowDefList, [])
 
     let res = await seneca.post('sys:flow,list:flowdef')
-    expect(res).toEqual({ ok: true, list: [] })
+    assert.deepEqual(res, { ok: true, list: [] })
 
     await seneca.close()
   })
@@ -39,7 +42,7 @@ describe('flow', () => {
         flows: [{ flowDef: { code: 'no-name' }, stepDefs: [] }]
       })
     await seneca.ready()
-    expect(errs.map((err: any) => err.code)).toEqual(['invalid_plugin_option'])
+    assert.deepEqual(errs.map((err: any) => err.code), ['invalid_plugin_option'])
     await seneca.close()
   })
 
@@ -48,14 +51,14 @@ describe('flow', () => {
     const seneca = await makeSeneca(undefined, 'silent')
 
     // flow.assign_id is required
-    await expect(seneca.post('sys:flow,list:flow', { flow: {} }))
-      .rejects.toMatchObject({ code: 'act_invalid_msg' })
+    await assert.rejects(seneca.post('sys:flow,list:flow', { flow: {} }),
+      { code: 'act_invalid_msg' })
 
     // step names are strings
-    await expect(seneca.post('sys:flow,define:flowdef', {
+    await assert.rejects(seneca.post('sys:flow,define:flowdef', {
       flowDef: { name: 'f', first: 's' },
       stepDefs: [{ name: 1 }],
-    })).rejects.toMatchObject({ code: 'act_invalid_msg' })
+    }), { code: 'act_invalid_msg' })
 
     await seneca.close()
   })
@@ -83,10 +86,10 @@ describe('flow', () => {
     await seneca.ready()
 
     let flowDefList = await seneca.entity('sys/flowDef').list$()
-    expect(flowDefList[0].name).toEqual('f01')
+    assert.equal(flowDefList[0].name, 'f01')
 
     let flowStepDefList = await seneca.entity('sys/flowStepDef').list$()
-    expect(flowStepDefList[0].name).toEqual('start')
+    assert.equal(flowStepDefList[0].name, 'start')
 
     await seneca.close()
   })
